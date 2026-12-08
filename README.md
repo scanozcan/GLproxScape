@@ -12,7 +12,7 @@
 [![R-CMD-check](https://github.com/scanozcan/GLproxScape/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/scanozcan/GLproxScape/actions/workflows/R-CMD-check.yaml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![Data: Zenodo](https://img.shields.io/badge/data-10.5281%2Fzenodo.20337799-blue)](https://doi.org/10.5281/zenodo.20337799)
+[![Data: Zenodo](https://img.shields.io/badge/data-10.5281%2Fzenodo.20337798-blue)](https://doi.org/10.5281/zenodo.20337798)
 [![Publication: TBD](https://img.shields.io/badge/publication-TBD-lightgrey)](#)
 <!-- badges: end -->
 
@@ -591,7 +591,7 @@ folder; the corresponding `run_glproxscape()` parameter settings live in
 the FOXP2 vignette. The other published paper analyses (Myers *et al.*
 TERT and MYC, Pizzolato *et al.* FOXQ1, Gao *et al.* mouse Ripk3)
 ship as a Zenodo companion deposit alongside the manuscript
-([doi:10.5281/zenodo.20337799](https://doi.org/10.5281/zenodo.20337799));
+([doi:10.5281/zenodo.20337798](https://doi.org/10.5281/zenodo.20337798));
 only the FOXP2 example is bundled inside the package itself.
 
 The `transcript = "canonical"` default in `lookup_gene()` keeps
