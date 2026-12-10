@@ -2692,6 +2692,82 @@ plot_binding_events <- function(tf_name, long_data, pos_map, motif_hits,
     theme_glproxscape()
 }
 
+#' Plot binding events of selected TFs from a run
+#'
+#' Redraws the binding-event plot of one or more TFs exactly as on the pages
+#' of \code{binding_events.pdf}, using the settings stored in the run result,
+#' and writes it to a PDF (one TF per page). Any TF in the spatial model can
+#' be plotted, also TFs that were not included in \code{binding_events.pdf}.
+#'
+#' Results from runs before this function was added do not store all
+#' event-calling settings; for those, package defaults are used for the
+#' missing settings.
+#'
+#' @param result A \code{\link{run_glproxscape}} result.
+#' @param tf One or more TF names (HGNC symbols).
+#' @param file PDF path. Default: \code{<out_dir>/<TF>_binding_events.pdf},
+#'   or \code{<out_dir>/selected_binding_events.pdf} for several TFs.
+#' @param width,height PDF size in inches. Default: the size of
+#'   \code{binding_events.pdf}.
+#' @return The ggplot (one TF) or a list of ggplots, invisibly.
+#' @examples
+#' \dontrun{
+#' plot_tf(res, "MAZ")
+#' plot_tf(res, c("MAZ", "SP1"), file = "selected_tfs.pdf")
+#' }
+#' @export
+plot_tf <- function(result, tf, file = NULL, width = NULL, height = NULL) {
+  p   <- result$params %||% list()
+  opt <- function(name, default) p[[name]] %||% result[[name]] %||% default
+
+  known <- unique(as.character(result$long_data$protein))
+  miss  <- setdiff(tf, known)
+  if (length(miss))
+    warning("Not in the spatial model, skipped: ", paste(miss, collapse = ", "),
+            call. = FALSE)
+  tf <- intersect(tf, known)
+  if (!length(tf)) stop("No TF to plot.", call. = FALSE)
+
+  # Motif hits of the selected pool plus the spatial_all extras, as for the deck
+  mr <- result$motif_results
+  ex <- result$motif_results_extra
+  if (length(ex)) mr <- c(mr, ex[setdiff(names(ex), names(mr))])
+
+  plots <- lapply(tf, function(t) {
+    plot_binding_events(
+      t, result$long_data, result$pos_map,
+      if (t %in% names(mr)) mr[[t]]$hits else integer(0),
+      kernel_sigma         = opt("kernel_sigma", 300),
+      min_weight_frac      = opt("min_weight_frac", 0.15),
+      upstream             = opt("upstream", 2500),
+      downstream           = opt("downstream", 500),
+      weight_mode          = opt("signal_weight", opt("weight_mode", "z")),
+      cov_floor            = opt("cov_floor", 0.05),
+      edge_guard_frac      = opt("edge_guard_frac", 0.25),
+      zone_peak_frac       = opt("zone_peak_frac", 0.50),
+      max_events_per_tf    = opt("max_events_per_tf", 30),
+      merge_position       = opt("merge_position", "argmax"),
+      max_grna_distance    = opt("max_grna_distance", NULL),
+      edge_grna_weight_cap = opt("edge_grna_weight_cap", NULL),
+      position_stability   = opt("position_stability", "none"),
+      n_bootstrap          = opt("n_bootstrap", 200L),
+      motif_scores         = if (t %in% names(mr)) mr[[t]]$score_frac else NULL,
+      motif_score_weight   = opt("motif_score_weight", "none"),
+      chipatlas_peaks      = result$chipatlas_peaks[[t]])
+  })
+
+  if (is.null(file))
+    file <- file.path(result$out_dir %||% ".",
+                      if (length(tf) == 1) paste0(tf, "_binding_events.pdf")
+                      else "selected_binding_events.pdf")
+  dir.create(dirname(file), showWarnings = FALSE, recursive = TRUE)
+  width  <- width  %||% opt("plot_width", 10)
+  height <- height %||% max(5, opt("plot_height", 8) * 0.6)
+  .safe_pdf(file, width = width, height = height, plots = plots)
+  message("Saved: ", normalizePath(file, mustWork = FALSE))
+  invisible(if (length(plots) == 1) plots[[1]] else plots)
+}
+
 # =============================================================================
 # SECTION 6: Plots
 # =============================================================================
@@ -4765,6 +4841,18 @@ run_glproxscape <- function(
     cov_floor        = cov_floor,
     edge_guard_frac  = edge_guard_frac,
     kernel_sigma     = kernel_sigma,
+    # Remaining event-calling and plot settings, so plot_tf() can redraw any
+    # TF exactly as in binding_events.pdf.
+    params           = list(min_weight_frac      = min_weight_frac,
+                            zone_peak_frac       = zone_peak_frac,
+                            max_events_per_tf    = max_events_per_tf,
+                            merge_position       = merge_position,
+                            max_grna_distance    = max_grna_distance,
+                            edge_grna_weight_cap = edge_grna_weight_cap,
+                            motif_score_weight   = motif_score_weight,
+                            signal_weight        = signal_weight,
+                            plot_width           = plot_width,
+                            plot_height          = plot_height),
     # Window that the run actually used (TSS-relative bp). Stored so
     # downstream diagnostics \u2014 notably plot_coverage_stack / D3 \u2014 can
     # rebuild the correct x_grid instead of falling back to its old

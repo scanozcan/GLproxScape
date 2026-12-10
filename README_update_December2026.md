@@ -87,6 +87,16 @@ every step that uses it:
 | Histone-mark deck (`run_glproxscape_epigenetic()`) | used as the cell-type filter (replaces the former `"HEK293T"` default of `histone_cell_type`, which still overrides it when given) |
 | Expression annotation | Human Protein Atlas cell line (human runs only) |
 
+## Plotting single TFs
+
+`plot_tf(res, tf, file = NULL, width = NULL, height = NULL)` redraws the
+binding-event plot of one or more TFs exactly as in `binding_events.pdf` and
+writes a PDF (one TF per page; by default `<out_dir>/<TF>_binding_events.pdf`).
+Any TF in the spatial model can be plotted. The run result now stores all
+event-calling and plot settings (`res$params`) for this purpose; for results
+from earlier runs, package defaults are used for the settings that were not
+stored.
+
 ## Renamed functions
 
 The API now uses GLproxScape names. The old names still work and call the new

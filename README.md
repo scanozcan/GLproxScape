@@ -16,17 +16,17 @@
 [![Publication: TBD](https://img.shields.io/badge/publication-TBD-lightgrey)](#)
 <!-- badges: end -->
 
-Spatial reconstruction of chromatin occupancy landscapes from
+Spatial analysis of chromatin occupancy from
 **genomic locus proximity proteomics** (e.g. dCas9-APEX2 / CASPEX,
 C-BERST, CasID).
 
 GLproxScape treats per-region enrichments from tiled-sgRNA experiments
-as indirect spatial measurements and reconstructs the latent
-chromatin-binding landscape via a Gaussian labelling-kernel forward
-model. Each guide's biotinylation footprint is modelled as a Gaussian
-cone (default σ = 300 bp); per-region enrichment values are
-forward-smeared into a continuous spatial track *s(x)*, normalised by
-guide coverage *C(x)* to give the coverage-normalized track
+as indirect spatial measurements and uses a Gaussian labeling-kernel
+model to estimate continuous enrichment profiles along the targeted
+locus. Each guide's biotinylation footprint is modeled as a Gaussian
+(default σ = 300 bp); the per-region enrichment weights are summed into
+a continuous spatial track *s(x)* and normalized by guide coverage
+*C(x)* to give the coverage-normalized track
 s̃(x) = s(x) / max(C(x), c_min · max C), a kernel-regression estimate of
 enrichment along the locus. Each protein is classified against curated
 transcription-factor and chromatin-regulator lists and routed through
@@ -42,9 +42,9 @@ one of three analytical paths:
   *s(x)*, so motif-less TFs still receive position predictions (flagged
   `motif_based = FALSE` in the events table).
 * **Zone-based detection** for chromatin regulators that lack
-  sequence-specific motifs. Broad occupancy zones are detected directly
-  on the labelling intensity, enabling recovery of overlapping members
-  of multi-subunit complexes (e.g. MLL4/WBP7).
+  sequence-specific motifs. Broad enrichment zones are detected on the
+  spatial signal *s(x)*, so members of multi-subunit complexes (e.g.
+  MLL4/WBP7) can be compared in a common genomic context.
 
 An optional ChIP-Atlas overlay cross-references each prediction
 against independent public ChIP-seq peaks for orthogonal validation,
@@ -52,12 +52,13 @@ including tagged pulldowns (FLAG / HA / GFP / biotin-tagged TFs). With
 `cell_type` set, experiments from the experimental cell type are
 reported separately, the histone-mark deck uses the same cell type, and
 human runs are annotated with the cell line's RNA expression from the
-Human Protein Atlas.
+Human Protein Atlas. Any TF of a run can be plotted on its own with
+`plot_tf()`, which writes the binding-event plot as a PDF.
 
 > **New in version 0.2.0 (December 2026):** CIS-BP 3.10 motif engine
 > (human, mouse and other species), tagged ChIP-Atlas pulldowns, one
-> `cell_type` argument for all cell-type-aware steps, and cell-line
-> expression annotation. See
+> `cell_type` argument for all cell-type-aware steps, cell-line
+> expression annotation, and `plot_tf()` for single-TF plots. See
 > [README_update_December2026.md](README_update_December2026.md).
 
 The package is the analysis backbone behind the GLproxScape paper
@@ -129,6 +130,11 @@ res <- run_glproxscape(
 
 # Inspect the top-N predicted binding events
 head(res$binding_events[order(-res$binding_events$weight), ], 10)
+
+# Plot single TFs (one PDF page per TF, same layout as binding_events.pdf)
+plot_tf(res, "ETV6")                          # -> <out_dir>/ETV6_binding_events.pdf
+plot_tf(res, c("ETV6", "MAX", "FOXA1"))       # -> <out_dir>/selected_binding_events.pdf
+plot_tf(res, "MAX", file = "MAX.pdf", width = 8, height = 4)
 ```
 
 `chipatlas = FALSE` keeps this Quick start fast; flip to `TRUE` to
@@ -214,7 +220,7 @@ Notes:
 ### `Region*.txt` — the per-region proteomics tables
 
 Each table is the **differential proteomics result for one sgRNA
-region** — the enrichment of that region's proximity-labelled
+region** — the enrichment of that region's proximity-labeled
 pulldown against a control (e.g. a no-guide / non-targeting
 condition), computed by you upstream of GLproxScape (the bundled
 FOXP2 example uses a per-sgRNA logFC vs. no-guide; see the paper for
@@ -224,7 +230,7 @@ enrichment from raw abundances for you.
 
 Tab-separated tables with at minimum a protein-name column, a logFC
 column, and a p-value column. An optional moderated-t column is also
-recognised. Column-name matching is case-insensitive and tolerates
+recognized. Column-name matching is case-insensitive and tolerates
 common aliases:
 
 ```
@@ -236,7 +242,7 @@ GPC6	0.965345	0.064466	2.124047
 ...
 ```
 
-Recognised name aliases:
+Recognized name aliases:
 - protein column: `name`, `gene`, `protein`, `symbol`
 - logFC column: `logFC`, `log2FC`, `log_fc`
 - p-value column: `P.Value`, `pvalue`, `p_value`, `p`
@@ -398,13 +404,23 @@ Key columns:
   motif hit (sequence-specific TF path), `FALSE` if it came from the
   no-motif peak detector.
 - `distance_to_nearest_grna` / `local_coverage` — how far the event
-  sits from the nearest sgRNA and the labelling coverage there;
+  sits from the nearest sgRNA and the labeling coverage there;
   events far from any guide or in low-coverage gaps are less reliable.
 
 The zone-based predictions for epigenetic factors live separately on
-`res$epigenetic_result` and under `<out_dir>/epigenetic/`. The binding-event deck visualises the
+`res$epigenetic_result` and under `<out_dir>/epigenetic/`. The binding-event deck visualizes the
 same events as bubbles along the promoter; the per-region heatmap and
 gRNA-positions plot are diagnostics for the underlying signal.
+
+To plot one or more TFs on their own, use `plot_tf()`. It redraws the
+binding-event plot exactly as in `binding_events.pdf`, using the settings
+of the run, and writes a PDF (one TF per page). Any TF in the spatial model
+can be plotted, also TFs that are not in `binding_events.pdf`:
+
+```r
+plot_tf(res, "MAZ")                       # <out_dir>/MAZ_binding_events.pdf
+plot_tf(res, c("MAZ", "SP1"), file = "selected_tfs.pdf")
+```
 
 ## Full example with all options
 
@@ -543,7 +559,7 @@ The pipeline runs in one call (`run_glproxscape`) that internally chains:
    Ensembl transcript and fetches the promoter sequence over
    `[-upstream, +downstream]` bp of the TSS.
 2. **gRNA matching** — exact-match each protospacer (and its reverse
-   complement) against the promoter sequence to anchor the labelling
+   complement) against the promoter sequence to anchor the labeling
    kernel.
 3. **Spatial model** — per-protein per-region significance gating
    (`pval_thresh`, `min_regions`), then `compute_spatial` aggregates
