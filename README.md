@@ -84,12 +84,12 @@ example.
 
 ```r
 # install.packages("remotes")
-remotes::install_github("scanozcan/GLproxScape", build_vignettes = TRUE)
+remotes::install_github("scanozcan/GLproxScape", build_vignettes = FALSE)
 ```
 
-`build_vignettes = TRUE` builds the FOXP2 walkthrough during install so
-`vignette("foxp2-mackenzie", package = "GLproxScape")` is available;
-drop it for a faster install if you don't need the vignette HTML.
+`build_vignettes = FALSE` keeps the install fast. Set it to `TRUE` to
+build the FOXP2 walkthrough during install, so that
+`vignette("foxp2-mackenzie", package = "GLproxScape")` is available.
 
 **Requirements.** `run_glproxscape()` queries live web services on every
 run: Ensembl (gene lookup + promoter sequence) and JASPAR (motif
@@ -495,7 +495,7 @@ res <- run_glproxscape(
   chipatlas             = TRUE,                # default FALSE
   chipatlas_threshold   = "05",                # default; "10", "20"
   chipatlas_max_experiments = 100,             # default (newest per TF; Inf = all)
-  chipatlas_tagged      = TRUE,                # default; FALSE = TF-antibody experiments only
+  chipatlas_tagged      = TRUE,                # default (TRUE); FALSE = TF-antibody experiments only
   chipatlas_genome      = NULL,                # default: from species
   special_interest_gene = c("CTCF"),           # default NULL; TFs scanned without the cap
   special_interest_cap  = NULL,                # default: no cap for those TFs
